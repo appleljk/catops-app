@@ -105,7 +105,8 @@
     f.src = APP_URL + (location.search || "");
     // 로딩 표시를 걷는 때: 앱이 "준비됐다(ready)"고 알려 줄 때. 앱이 그 신호를 보내는 판(hello 를 먼저 보냄)이 아니면
     //  예전처럼 구글 화면이 다 받아지면(load) 바로 걷는다. 혹시 신호가 끊겨도 20초 뒤엔 무조건 걷는다.
-    f.addEventListener("load", function () { if (!appTalks) hideSplash(); else setTimeout(hideSplash, 15000); });
+    // 앱의 hello 신호와 화면 다 받음(load) 신호는 어느 쪽이 먼저 올지 폰마다 다르다 → load 뒤 0.8초 더 hello 를 기다려 본다
+    f.addEventListener("load", function () { setTimeout(function () { if (!appTalks) hideSplash(); }, 800); setTimeout(hideSplash, 15000); });
     document.body.appendChild(f);
     setTimeout(hideSplash, 20000);
   }
