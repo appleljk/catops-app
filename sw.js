@@ -5,7 +5,7 @@
 //  · 보관본이 없으면(첫 실행·받기 실패) 예비 화면 index.html(구글 화면을 안에 띄우는 예전 방식)로 열고, 앱이 다 뜬 뒤 받아 둔다.
 //  · 껍데기 파일(이 폴더)을 고치면 아래 VERSION 숫자를 올린다(폰에 남은 옛 파일 교체). 앱 화면 판은 따로 보관(BUNDLE).
 importScripts("config.js");
-var VERSION = "catops-shell-v12";
+var VERSION = "catops-shell-v13";
 var BUNDLE = "catops-bundle", BKEY = "./bundle.html";
 var FILES = [
   "./",
@@ -36,7 +36,8 @@ self.addEventListener("activate", function (e) {
 
 // ── 앱 화면 판 ──
 // 구글 화면 파일을 catops.kr 에서 바로 열 수 있게 다듬는다:
-//  ① 화면 폭 설정(viewport) 제거 — 앱은 구글 안에서 "980px 화면을 폰에 맞춰 줄여 보이는" 방식으로 만들어져 있다(넣으면 2배 확대)
+//  ① 앱 원래 폭 설정(width=device-width) 제거 — 앱은 구글 안에서 "980px 화면을 폰에 맞춰 줄여 보이는" 방식으로 만들어져 있다(넣으면 2배 확대).
+//     대신 내보낼 때 vpFix 가 폭 980 고정을 붙인다
 //  ② 머리에 판 번호·서버 호출 대역(gas-run.js)·설치 정보(manifest·아이콘)  ③ 끝에 껍데기 공통(shell.js — 새 판 알림·설치 카드)
 function shape(html, v) {
   html = html.replace(/<meta[^>]*name\s*=\s*["']?viewport["']?[^>]*>/gi, "");
@@ -52,6 +53,18 @@ function shape(html, v) {
   var tail = '<script src="shell.js"></script>';
   var i = html.toLowerCase().lastIndexOf("</body>");
   return i >= 0 ? html.slice(0, i) + tail + html.slice(i) : html + tail;
+}
+// 화면 폭 고정(2026-12-04): 폭 설정이 아예 없으면 폰 브라우저가 "옆으로 삐져나간 내용"(탭 넘김 애니메이션 등)까지 다 보이게
+//  화면을 980보다 넓게 잡고 축소해 버린다(앱이 화면 왼쪽 2/3 크기로 쪼그라드는 현상). 구글 안에서는 그 칸이 980으로 잘려 있어 없던 일.
+//  → 폭 980 고정 + 그보다 작게 축소 금지(확대는 그대로 가능). 폰을 돌리거나 접고 펴면 다시 계산. 내보낼 때마다 붙인다(보관본이 옛 판이어도 적용).
+var VP =
+  '<meta name="viewport" data-catops-vp content="width=980">' +
+  '<script>(function(){var m=document.querySelector("meta[data-catops-vp]"),w=0;function f(){var sw=screen.width||980;if(sw===w)return;w=sw;var s=sw/980;' +
+  'm.setAttribute("content","width=980, initial-scale="+s+", minimum-scale="+s);}f();addEventListener("orientationchange",function(){setTimeout(f,300);});addEventListener("resize",f);})();<\/script>';
+function vpFix(html) {
+  if (html.indexOf("data-catops-vp") >= 0) return html;
+  var m = /<head[^>]*>/i.exec(html);
+  return m ? html.slice(0, m.index + m[0].length) + VP + html.slice(m.index + m[0].length) : VP + html;
 }
 function bundleGet() { return caches.open(BUNDLE).then(function (c) { return c.match(BKEY); }); }
 function notify(v) {
@@ -112,6 +125,6 @@ self.addEventListener("fetch", function (e) {
   e.respondWith(bundleGet().then(function (hit) {
     if (!hit) return shellFile(e, req, "./index.html");   // 보관본 없음 → 예비 화면(앱이 다 뜬 뒤 index.html 이 받기를 부탁)
     e.waitUntil(check(false));                              // 뒤에서 새 판 확인
-    return hit;
+    return hit.text().then(function (t) { return new Response(vpFix(t), { headers: { "Content-Type": "text/html; charset=utf-8" } }); });
   }));
 });
