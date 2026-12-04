@@ -89,6 +89,7 @@
 
   var splash = document.getElementById("splash");
   var offline = document.getElementById("offline");
+  var appTalks = false;   // 앱이 hello 를 보냈는지(로딩 표시를 앱 준비 때까지 유지하는 판)
 
   function hideSplash() { splash.classList.add("hide"); }   // 앱 로딩 표시와 같은 모양이라 바로 걷어도 티가 나지 않는다
 
@@ -102,9 +103,11 @@
     f.setAttribute("allowfullscreen", "");
     // 주소 뒤에 붙은 값(?go=… 등)은 앱으로 그대로 넘긴다
     f.src = APP_URL + (location.search || "");
-    f.addEventListener("load", hideSplash);
+    // 로딩 표시를 걷는 때: 앱이 "준비됐다(ready)"고 알려 줄 때. 앱이 그 신호를 보내는 판(hello 를 먼저 보냄)이 아니면
+    //  예전처럼 구글 화면이 다 받아지면(load) 바로 걷는다. 혹시 신호가 끊겨도 20초 뒤엔 무조건 걷는다.
+    f.addEventListener("load", function () { if (!appTalks) hideSplash(); else setTimeout(hideSplash, 15000); });
     document.body.appendChild(f);
-    setTimeout(hideSplash, 8000);   // 혹시 load 신호가 늦어도 시작 화면은 걷는다
+    setTimeout(hideSplash, 20000);
   }
 
   if (navigator.onLine === false) {
@@ -131,7 +134,10 @@
   window.addEventListener("message", function (ev) {
     if (!trusted(ev.origin)) return;
     var d = ev.data;
-    if (!d || typeof d !== "object" || d.catops !== "wake") return;
+    if (!d || typeof d !== "object") return;
+    if (d.catops === "hello") { appTalks = true; return; }
+    if (d.catops === "ready") { hideSplash(); return; }
+    if (d.catops !== "wake") return;
     wakeWanted = !!d.on;
     if (wakeWanted) wakeOn(); else wakeOff();
   });
