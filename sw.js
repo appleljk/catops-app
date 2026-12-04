@@ -1,7 +1,7 @@
 // CAT OPS 껍데기 서비스 워커 — 껍데기 파일(첫 화면·아이콘)만 보관한다.
 // 실제 앱(구글 웹앱)과 데이터는 보관하지 않는다 → 앱 내용은 항상 최신.
 // 껍데기 파일을 고치면 아래 VERSION 숫자를 올린다(폰에 남은 옛 파일 교체).
-var VERSION = "catops-shell-v3";
+var VERSION = "catops-shell-v4";
 var FILES = [
   "./",
   "./index.html",
