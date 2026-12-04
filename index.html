@@ -118,12 +118,24 @@
   function trusted(origin) {
     return /^https:\/\/([a-z0-9-]+\.)*(googleusercontent\.com|google\.com)$/i.test(String(origin || ""));
   }
+  // 로그인 넘겨받기: 이 예비 화면 속 앱(구글 칸)에서 로그인한 정보를 catops.kr 저장소에 옮겨 둔다
+  //  → 다음부터 열리는 빠른 화면(catops.kr 저장소를 씀)이 다시 로그인하지 않는다. 이미 다른 사번이 있으면 건드리지 않는다.
+  var CARRY_KEY = /^(catops_(sabun|userpw|login_ts|autologin|user|boot)|uiThemeV2_[0-9A-Za-z_-]+)$/;
+  function carry(data) {
+    try {
+      if (!data || typeof data !== "object") return;
+      var have = localStorage.getItem("catops_sabun");
+      if (have && have !== data.catops_sabun) return;
+      Object.keys(data).forEach(function (k) { if (CARRY_KEY.test(k) && typeof data[k] === "string") localStorage.setItem(k, data[k]); });
+    } catch (e) {}
+  }
   window.addEventListener("message", function (ev) {
     if (!trusted(ev.origin)) return;
     var d = ev.data;
     if (!d || typeof d !== "object") return;
     if (d.catops === "hello") { appTalks = true; return; }
     if (d.catops === "ready") { hideSplash(); return; }
+    if (d.catops === "carry") { carry(d.data); return; }
     if (d.catops !== "wake") return;
     wakeWanted = !!d.on;
     if (wakeWanted) wakeOn(); else wakeOff();
