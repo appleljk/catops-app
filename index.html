@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <!-- CAT OPS 앱 껍데기 — 홈 화면 설치·전체 화면용. 실제 앱은 아래 APP_URL(구글 웹앱)을 그대로 띄운다. -->
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- 화면 폭 설정(viewport)은 일부러 넣지 않는다: 지금 앱은 구글 주소에서 열릴 때처럼 "넓은 화면을 폰에 맞춰 줄여 보이는" 방식으로 만들어져 있다.
+     여기서 폰 폭으로 고정하면 앱 글자·버튼이 2배 이상 커진다(2026-12-04 시험에서 확인). -->
 <title>CAT OPS</title>
 <meta name="description" content="CAT OPS — 김해공항 기내식 현장 업무 앱">
 <meta name="theme-color" content="#ffffff">
@@ -25,20 +26,20 @@
     position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
     background: #ffffff; z-index: 2; transition: opacity .35s ease;
   }
-  #splash img { width: min(56vw, 300px); height: auto; }
+  #splash img { width: min(56vw, 560px); height: auto; }
   #splash.hide { opacity: 0; pointer-events: none; }
   /* 인터넷이 끊겼을 때 안내 */
   #offline {
     position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center;
-    gap: 18px; padding: 24px; box-sizing: border-box; background: #ffffff; z-index: 3;
+    gap: min(4vw, 22px); padding: 6vw; box-sizing: border-box; background: #ffffff; z-index: 3;
     font-family: -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; color: #121212; text-align: center;
   }
   #offline.show { display: flex; }
-  #offline img { width: min(40vw, 200px); height: auto; opacity: .85; }
-  #offline .t { font-size: 22px; font-weight: 800; }
-  #offline .d { font-size: 17px; color: #4e4e4e; line-height: 1.5; }
+  #offline img { width: min(40vw, 360px); height: auto; opacity: .85; }
+  #offline .t { font-size: min(5.4vw, 30px); font-weight: 800; }
+  #offline .d { font-size: min(4.2vw, 22px); color: #4e4e4e; line-height: 1.5; }
   #offline button {
-    font-size: 18px; font-weight: 800; padding: 14px 34px; border: 0; border-radius: 999px;
+    font-size: min(4.4vw, 22px); font-weight: 800; padding: 0.8em 2em; border: 0; border-radius: 999px;
     background: #121212; color: #ffffff;
   }
 </style>
