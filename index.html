@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<!-- CAT OPS 앱 껍데기 — 홈 화면 설치·전체 화면용. 실제 앱은 아래 APP_URL(구글 웹앱)을 그대로 띄운다. -->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CAT OPS</title>
+<meta name="description" content="CAT OPS — 김해공항 기내식 현장 업무 앱">
+<meta name="theme-color" content="#ffffff">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/favicon-48.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="CAT OPS">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+  html, body { margin: 0; height: 100%; background: #ffffff; overflow: hidden; }
+  #app {
+    position: fixed; inset: 0; width: 100%; height: 100%; height: 100dvh;
+    border: 0; display: block; background: #ffffff;
+  }
+  /* 앱이 뜨기 전 잠깐 보이는 시작 화면 */
+  #splash {
+    position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: #ffffff; z-index: 2; transition: opacity .35s ease;
+  }
+  #splash img { width: min(56vw, 300px); height: auto; }
+  #splash.hide { opacity: 0; pointer-events: none; }
+  /* 인터넷이 끊겼을 때 안내 */
+  #offline {
+    position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center;
+    gap: 18px; padding: 24px; box-sizing: border-box; background: #ffffff; z-index: 3;
+    font-family: -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; color: #121212; text-align: center;
+  }
+  #offline.show { display: flex; }
+  #offline img { width: min(40vw, 200px); height: auto; opacity: .85; }
+  #offline .t { font-size: 22px; font-weight: 800; }
+  #offline .d { font-size: 17px; color: #4e4e4e; line-height: 1.5; }
+  #offline button {
+    font-size: 18px; font-weight: 800; padding: 14px 34px; border: 0; border-radius: 999px;
+    background: #121212; color: #ffffff;
+  }
+</style>
+</head>
+<body>
+<div id="splash"><img src="icons/logo.png" alt="CAT OPS"></div>
+<div id="offline">
+  <img src="icons/logo.png" alt="">
+  <div class="t">인터넷 연결이 없습니다</div>
+  <div class="d">와이파이나 데이터를 확인한 뒤<br>다시 시도해 주세요.</div>
+  <button type="button" onclick="location.reload()">다시 시도</button>
+</div>
+<script>
+(function () {
+  // 실제 앱 주소(구글 웹앱). 배포를 새로 "만들면" 주소가 바뀌니 이 줄만 고친다(Deploy 도구로 버전 교체할 땐 그대로).
+  var APP_URL = "https://script.google.com/macros/s/AKfycbxrfJW2WyDdSn8Jibp8CHhsoreB13i-SkzIfE5eAY-fP7bDTG7SRx8SPPLyxpKokL4W/exec";
+
+  var splash = document.getElementById("splash");
+  var offline = document.getElementById("offline");
+
+  function hideSplash() { splash.classList.add("hide"); setTimeout(function () { splash.style.display = "none"; }, 400); }
+
+  function start() {
+    if (document.getElementById("app")) return;
+    var f = document.createElement("iframe");
+    f.id = "app";
+    f.title = "CAT OPS";
+    // 폰 기능 넘겨주기: 위치(출퇴근), 카메라·사진, 마이크, 복사, 전체화면, 화면 꺼짐 방지, 공유
+    f.allow = "geolocation *; camera *; microphone *; clipboard-read *; clipboard-write *; fullscreen *; screen-wake-lock *; web-share *; autoplay *";
+    f.setAttribute("allowfullscreen", "");
+    // 주소 뒤에 붙은 값(?go=… 등)은 앱으로 그대로 넘긴다
+    f.src = APP_URL + (location.search || "");
+    f.addEventListener("load", hideSplash);
+    document.body.appendChild(f);
+    setTimeout(hideSplash, 8000);   // 혹시 load 신호가 늦어도 시작 화면은 걷는다
+  }
+
+  if (navigator.onLine === false) {
+    offline.classList.add("show"); hideSplash();
+    window.addEventListener("online", function () { location.reload(); });
+  } else {
+    start();
+  }
+
+  // ── 화면 꺼짐 방지(앱이 요청할 때만) ──
+  // 앱 안에서 window.top.postMessage({ catops: "wake", on: true }, "*") 를 보내면 켜고, on:false 면 끈다.
+  // 앱 쪽 코드는 아직 보내지 않으므로 지금은 아무 일도 하지 않는다.
+  var wakeLock = null, wakeWanted = false;
+  function wakeOn() {
+    if (!("wakeLock" in navigator) || wakeLock) return;
+    navigator.wakeLock.request("screen").then(function (l) {
+      wakeLock = l; l.addEventListener("release", function () { wakeLock = null; });
+    }).catch(function () {});
+  }
+  function wakeOff() { if (wakeLock) { try { wakeLock.release(); } catch (e) {} wakeLock = null; } }
+  function trusted(origin) {
+    return /^https:\/\/([a-z0-9-]+\.)*(googleusercontent\.com|google\.com)$/i.test(String(origin || ""));
+  }
+  window.addEventListener("message", function (ev) {
+    if (!trusted(ev.origin)) return;
+    var d = ev.data;
+    if (!d || typeof d !== "object" || d.catops !== "wake") return;
+    wakeWanted = !!d.on;
+    if (wakeWanted) wakeOn(); else wakeOff();
+  });
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "visible" && wakeWanted) wakeOn();   // 화면을 다시 켜면 다시 잡는다
+  });
+
+  // ── 설치용 도우미(서비스 워커) 등록 ──
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register("sw.js").catch(function () {});
+    });
+  }
+})();
+</script>
+</body>
+</html>
