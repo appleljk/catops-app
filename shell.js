@@ -1,0 +1,120 @@
+// CAT OPS 앱 껍데기 공통 — 두 화면 모두에 붙는다:
+//  ① 빠른 화면(폰에 보관한 앱 화면, sw.js 가 붙임)  ② 첫 실행·예비 화면(index.html — 구글 화면을 안에 띄움)
+// 하는 일: 설치 도우미(서비스 워커) 등록 · 새 판 알림 · 홈 화면 설치 안내 카드.
+(function () {
+  if (window.__catopsShell) return;
+  window.__catopsShell = true;
+
+  // ── 모양(폰은 980px 폭 화면을 줄여 보이므로 화면 폭 비율 vw + 넓은 PC 화면용 px 상한) ──
+  // 색: 표준 256 팔레트 안(#121212=233 · #262626=235 · #4e4e4e=239 · #eeeeee=255 · #ffffff=231 · #00afff=39)
+  var css =
+    '#catopsInstallCard{position:fixed;left:2.4vw;right:2.4vw;bottom:calc(2.4vw + env(safe-area-inset-bottom,0px));z-index:2147483000;' +
+    'background:#ffffff;color:#121212;border-radius:min(4.4vw,43px);box-shadow:0 1.6vw 6vw rgba(0,0,0,.28),0 0 0 1px rgba(0,0,0,.06);' +
+    'padding:min(4.4vw,43px);box-sizing:border-box;font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;' +
+    'transform:translateY(130%);transition:transform .35s cubic-bezier(.2,.8,.2,1);max-width:940px;margin:0 auto;}' +
+    '#catopsInstallCard.show{transform:translateY(0);}' +
+    '#catopsInstallCard .ic-top{display:flex;align-items:center;gap:min(3.6vw,35px);}' +
+    '#catopsInstallCard .ic-icon{width:min(15vw,147px);height:min(15vw,147px);border-radius:24%;flex:none;box-shadow:0 0 0 1px rgba(0,0,0,.08);}' +
+    '#catopsInstallCard .ic-t{font-size:min(4.8vw,47px);font-weight:800;line-height:1.25;}' +
+    '#catopsInstallCard .ic-d{font-size:min(3.7vw,36px);color:#4e4e4e;line-height:1.4;margin-top:.25em;}' +
+    '#catopsInstallCard .ic-steps{margin-top:min(3.6vw,35px);background:#eeeeee;border-radius:min(2.8vw,27px);padding:min(3.2vw,31px);font-size:min(3.8vw,37px);line-height:1.6;color:#262626;}' +
+    '#catopsInstallCard .ic-steps b{color:#121212;}' +
+    '#catopsInstallCard .ic-share{display:inline-block;width:1.15em;height:1.15em;vertical-align:-0.2em;}' +
+    '#catopsInstallCard .ic-btns{display:flex;gap:min(2.4vw,24px);margin-top:min(4vw,39px);}' +
+    '#catopsInstallCard button{flex:1;font:inherit;font-size:min(4.2vw,41px);font-weight:800;padding:.78em 0;border:0;border-radius:999px;cursor:pointer;}' +
+    '#catopsInstallCard .ic-later{background:#eeeeee;color:#262626;}' +
+    '#catopsInstallCard .ic-go{background:#121212;color:#ffffff;}' +
+    '#catopsUpdate{position:fixed;left:50%;top:calc(2.4vw + env(safe-area-inset-top,0px));z-index:2147483001;transform:translate(-50%,-160%);' +
+    'transition:transform .35s cubic-bezier(.2,.8,.2,1);display:flex;align-items:center;gap:min(3vw,29px);white-space:nowrap;' +
+    'background:#121212;color:#ffffff;border-radius:999px;padding:min(2.2vw,21px) min(2.2vw,21px) min(2.2vw,21px) min(5vw,49px);' +
+    'box-shadow:0 1.6vw 6vw rgba(0,0,0,.28);font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;font-size:min(3.8vw,37px);font-weight:700;}' +
+    '#catopsUpdate.show{transform:translate(-50%,0);}' +
+    '#catopsUpdate button{font:inherit;font-weight:800;border:0;border-radius:999px;padding:.55em 1.2em;background:#00afff;color:#121212;cursor:pointer;}';
+  var st = document.createElement("style"); st.textContent = css; (document.head || document.documentElement).appendChild(st);
+
+  // ── 설치 도우미(서비스 워커) ──
+  var sw = ("serviceWorker" in navigator) ? navigator.serviceWorker : null;
+  function swSay(type) {
+    if (!sw) return;
+    sw.ready.then(function (r) { if (r.active) r.active.postMessage({ catops: type }); }).catch(function () {});
+  }
+  if (sw) {
+    window.addEventListener("load", function () { sw.register("sw.js").catch(function () {}); });
+    // 화면을 다시 켜면 새 판 확인(서비스 워커가 15초에 한 번으로 제한)
+    document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") swSay("check"); });
+  }
+  // 예비 화면(index.html)이 앱 준비 뒤 부른다 → 빠른 화면을 폰에 받아 둔다(다음부터 빠른 화면으로 열림)
+  window.catopsPrime = function () { swSay("prime"); };
+
+  // ── 새 판 알림: 빠른 화면으로 연 상태에서 뒤에서 새 판을 받아 두면 위쪽에 한 줄 ──
+  function showUpdate() {
+    if (document.getElementById("catopsUpdate")) return;
+    var b = document.createElement("div");
+    b.id = "catopsUpdate"; b.setAttribute("role", "status");
+    b.innerHTML = '<span>새 버전이 준비됐어요</span><button type="button">적용</button>';
+    b.querySelector("button").onclick = function () { location.reload(); };
+    document.body.appendChild(b);
+    requestAnimationFrame(function () { requestAnimationFrame(function () { b.classList.add("show"); }); });
+  }
+  if (sw) sw.addEventListener("message", function (ev) {
+    var d = ev.data;
+    if (!d || d.catops !== "update" || !window.CATOPS_BUNDLE_V || d.v === window.CATOPS_BUNDLE_V) return;
+    if (document.body) showUpdate(); else window.addEventListener("DOMContentLoaded", showUpdate);
+  });
+
+  // ── 홈 화면 설치 안내 카드 ──
+  // 규칙: 두 번째 방문부터 · 연 지 20초 뒤 · 「나중에」는 7일 뒤 다시 · 3번 거절하면 그만 · 설치한 앱으로 연 사람과 PC 는 안 띄움.
+  // 갤럭시(크롬 등): 폰이 "설치 가능" 신호(beforeinstallprompt)를 줄 때만 띄우고 [설치] = 폰 설치 창. 신호가 없는 브라우저는 안 띄운다.
+  // 아이폰: 앱이 직접 설치시킬 수 없어 「공유 → 홈 화면에 추가」 순서를 안내.
+  var IC_KEY = "catops_install", IC_VISITS = "catops_install_visits";
+  var IC_DELAY = 20000, IC_SNOOZE = 7 * 24 * 3600 * 1000, IC_MAX_DECLINE = 3, IC_MIN_VISIT = 2;
+  var ua = navigator.userAgent || "";
+  var isIOS = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
+  var isMobile = isIOS || /Android/i.test(ua);
+  var isInstalled = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+  function icGet() { try { return JSON.parse(localStorage.getItem(IC_KEY) || "{}") || {}; } catch (e) { return {}; } }
+  function icSet(o) { try { localStorage.setItem(IC_KEY, JSON.stringify(o)); } catch (e) {} }
+  var visits = 0;
+  try { visits = (parseInt(localStorage.getItem(IC_VISITS), 10) || 0) + 1; localStorage.setItem(IC_VISITS, String(visits)); } catch (e) {}
+  function icEligible() {
+    if (!isMobile || isInstalled || navigator.onLine === false) return false;
+    var s = icGet();
+    if (s.done || (s.declines || 0) >= IC_MAX_DECLINE) return false;
+    if (s.next && Date.now() < s.next) return false;
+    return visits >= IC_MIN_VISIT;
+  }
+  var card = null, deferredPrompt = null, icTimer = null;
+  var SHARE_SVG = '<svg class="ic-share" viewBox="0 0 24 24" fill="none" stroke="#007aff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>';
+  function icHide() { if (card) card.classList.remove("show"); }
+  function icDecline() { var s = icGet(); s.declines = (s.declines || 0) + 1; s.next = Date.now() + IC_SNOOZE; icSet(s); icHide(); }
+  function icShow() {
+    if (!icEligible() || !document.body) return;
+    if (!card) { card = document.createElement("div"); card.id = "catopsInstallCard"; card.setAttribute("role", "dialog"); card.setAttribute("aria-label", "앱 설치 안내"); document.body.appendChild(card); }
+    card.innerHTML =
+      '<div class="ic-top"><img class="ic-icon" src="icons/icon-192.png" alt=""><div>' +
+      '<div class="ic-t">CAT OPS를 앱으로 설치하세요</div>' +
+      '<div class="ic-d">홈 화면에 아이콘이 생기고, 주소창 없이 앱처럼 열려요</div></div></div>' +
+      (isIOS
+        ? '<div class="ic-steps">① 화면 아래 ' + SHARE_SVG + ' <b>공유</b> 버튼을 누르고<br>② <b>홈 화면에 추가</b>를 누르세요</div>' +
+          '<div class="ic-btns"><button type="button" class="ic-later">다음에</button><button type="button" class="ic-go">알겠어요</button></div>'
+        : '<div class="ic-btns"><button type="button" class="ic-later">나중에</button><button type="button" class="ic-go">설치</button></div>');
+    card.querySelector(".ic-later").onclick = icDecline;
+    card.querySelector(".ic-go").onclick = function () {
+      if (isIOS) { icDecline(); return; }   // 안내만 했을 뿐 설치 여부는 모름 → 7일 뒤 다시(설치했으면 설치 앱으로 열 테니 안 뜬다)
+      if (!deferredPrompt) { icHide(); return; }
+      var p = deferredPrompt; deferredPrompt = null; icHide();
+      p.prompt();
+      if (p.userChoice) p.userChoice.then(function (r) {
+        if (r && r.outcome === "accepted") { var s = icGet(); s.done = true; icSet(s); } else icDecline();
+      }).catch(function () {});
+    };
+    requestAnimationFrame(function () { requestAnimationFrame(function () { card.classList.add("show"); }); });
+  }
+  function icSchedule() { if (icTimer || !icEligible()) return; icTimer = setTimeout(icShow, IC_DELAY); }
+  window.addEventListener("beforeinstallprompt", function (e) {
+    if (!icEligible()) return;          // 우리가 안 띄울 때는 브라우저 기본 동작 그대로 둔다
+    e.preventDefault(); deferredPrompt = e; icSchedule();
+  });
+  window.addEventListener("appinstalled", function () { var s = icGet(); s.done = true; icSet(s); icHide(); });
+  if (isIOS) icSchedule();
+})();
