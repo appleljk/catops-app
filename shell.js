@@ -68,6 +68,12 @@
   // 아이폰: 앱이 직접 설치시킬 수 없어 「공유 → 홈 화면에 추가」 순서를 안내.
   var IC_KEY = "catops_install", IC_VISITS = "catops_install_visits";
   var IC_DELAY = 20000, IC_SNOOZE = 7 * 24 * 3600 * 1000, IC_MAX_DECLINE = 3, IC_MIN_VISIT = 2;
+  // 구글 주소에서 「catops.kr 열기」로 넘어온 사람(?from=google) — 설치하러 온 것이니 첫 방문이어도 3초 뒤 바로 안내
+  var fromGoogle = /[?&]from=google(&|$)/.test(location.search);
+  if (fromGoogle) {
+    IC_DELAY = 3000;
+    try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) {}   // 주소 정리(이 주소로 바로가기가 만들어지지 않게)
+  }
   var ua = navigator.userAgent || "";
   var isIOS = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
   var isMobile = isIOS || /Android/i.test(ua);
@@ -81,7 +87,7 @@
     var s = icGet();
     if (s.done || (s.declines || 0) >= IC_MAX_DECLINE) return false;
     if (s.next && Date.now() < s.next) return false;
-    return visits >= IC_MIN_VISIT;
+    return fromGoogle || visits >= IC_MIN_VISIT;
   }
   var card = null, deferredPrompt = null, icTimer = null;
   var SHARE_SVG = '<svg class="ic-share" viewBox="0 0 24 24" fill="none" stroke="#007aff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>';
