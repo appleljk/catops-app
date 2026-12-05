@@ -5,7 +5,7 @@
 //  · 보관본이 없으면(첫 실행·받기 실패) 예비 화면 index.html(구글 화면을 안에 띄우는 예전 방식)로 열고, 앱이 다 뜬 뒤 받아 둔다.
 //  · 껍데기 파일(이 폴더)을 고치면 아래 VERSION 숫자를 올린다(폰에 남은 옛 파일 교체). 앱 화면 판은 따로 보관(BUNDLE).
 importScripts("config.js");
-var VERSION = "catops-shell-v14";
+var VERSION = "catops-shell-v15";
 var BUNDLE = "catops-bundle", BKEY = "./bundle.html";
 var FILES = [
   "./",
