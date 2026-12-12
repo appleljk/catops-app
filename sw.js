@@ -5,7 +5,7 @@
 //  · 보관본이 없으면(첫 실행·받기 실패) 예비 화면 index.html(구글 화면을 안에 띄우는 예전 방식)로 열고, 앱이 다 뜬 뒤 받아 둔다.
 //  · 껍데기 파일(이 폴더)을 고치면 아래 VERSION 숫자를 올린다(폰에 남은 옛 파일 교체). 앱 화면 판은 따로 보관(BUNDLE).
 importScripts("config.js");
-var VERSION = "catops-shell-v15";
+var VERSION = "catops-shell-v16";
 var BUNDLE = "catops-bundle", BKEY = "./bundle.html";
 var FILES = [
   "./",
@@ -29,7 +29,7 @@ self.addEventListener("install", function (e) {
 self.addEventListener("activate", function (e) {
   e.waitUntil(
     caches.keys().then(function (keys) {
-      return Promise.all(keys.filter(function (k) { return k !== VERSION && k !== BUNDLE; }).map(function (k) { return caches.delete(k); }));
+      return Promise.all(keys.filter(function (k) { return k !== VERSION && /^catops-shell-v[0-9]+$/.test(k); }).map(function (k) { return caches.delete(k); }));
     }).then(function () { return self.clients.claim(); })
   );
 });
@@ -100,11 +100,11 @@ function shellFile(e, req, key) {
   return caches.open(VERSION).then(function (c) {
     return c.match(key, { ignoreSearch: true }).then(function (hit) {
       var net = fetch(req).then(function (res) {
-        if (res && res.ok) c.put(key, res.clone());
+        if (res && res.ok) return c.put(key, res.clone()).catch(function () {}).then(function () { return res; });
         return res;
       });
       if (hit) { e.waitUntil(net.catch(function () {})); return hit; }
-      return net.catch(function () { return caches.match("./index.html"); });
+      return net.catch(function () { return req.mode === "navigate" ? caches.match("./index.html") : Response.error(); });
     });
   });
 }
@@ -114,7 +114,13 @@ self.addEventListener("fetch", function (e) {
   if (req.method !== "GET") return;
   var url = new URL(req.url);
   if (url.origin !== self.location.origin) return;   // 구글 쪽 요청은 건드리지 않는다
-  if (req.mode !== "navigate") { e.respondWith(shellFile(e, req, req)); return; }
+  if (req.mode !== "navigate") {
+    // 캐시 대상은 설치 목록에 있는 정적 파일로 한정한다.
+    if (FILES.some(function (p) { return new URL(p, self.location.href).href === url.href; })) {
+      e.respondWith(shellFile(e, req, req));
+    }
+    return;
+  }
   // ── 첫 화면 열기 ──
   var q = url.searchParams;
   if (q.has("reset")) {   // 탈출구: 보관한 빠른 화면을 지우고 예비 화면으로

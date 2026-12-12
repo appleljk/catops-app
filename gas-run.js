@@ -17,15 +17,25 @@
     }
     var body;
     try { body = JSON.stringify({ f: fn, a: args }); } catch (e) { fail(o, e); return; }
-    fetch(APP_URL, { method: "POST", body: body, headers: { "Content-Type": "text/plain;charset=utf-8" }, credentials: "omit", redirect: "follow" })
+    // 저장·전송은 임의로 중단하거나 다시 보내지 않는다.
+    var read = fn === "rpc" && /^get[A-Z]/.test(args[1]);
+    var controller = read && typeof AbortController !== "undefined" ? new AbortController() : null;
+    var timeout = controller ? setTimeout(function () { controller.abort(); }, 60000) : null;
+    fetch(APP_URL, { signal: controller ? controller.signal : undefined, method: "POST", body: body, headers: { "Content-Type": "text/plain;charset=utf-8" }, credentials: "omit", redirect: "follow" })
       .then(function (r) { if (!r.ok) throw new Error("서버 응답 " + r.status); return r.json(); })
       .then(function (d) {
+        if (controller) clearTimeout(timeout);
         if (d && d.ok) {
           if (o.s) { try { o.s(d.r, o.u); } catch (e) { later(function () { throw e; }); } }   // 처리 함수 안 오류는 실패 처리로 넘기지 않는다(google.script.run 과 같음)
         } else {
           fail(o, new Error((d && d.e) || "서버 오류"));
         }
-      }, function (err) { fail(o, err instanceof Error ? err : new Error(String(err))); });
+      }, function (err) {
+        if (controller) clearTimeout(timeout);
+        fail(o, controller && controller.signal.aborted ?
+          new Error("조회 응답이 늦습니다. 다시 조회해 주세요.") :
+          (err instanceof Error ? err : new Error(String(err))));
+      });
   }
   function next(o, k, v) { var n = { s: o.s, f: o.f, u: o.u }; n[k] = v; return runner(n); }
   function runner(o) {
