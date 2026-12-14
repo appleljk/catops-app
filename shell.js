@@ -100,7 +100,7 @@
     if (s.next && Date.now() < s.next) return false;
     return fromGoogle || visits >= IC_MIN_VISIT;
   }
-  var card = null, deferredPrompt = null, icTimer = null;
+  var card = null, deferredPrompt = null, icTimer = null, forcedShown = false;
   // 설치하면 좋은 점(2026-12-14 JK 「홈 화면에 설치하면 다양한 기능을 더 쓸 수 있다는 내용」)
   var PERKS = '<div class="ic-perks"><div>🎙 Cat-i에게 <b>말로 묻고 음성으로 답</b>을 들어요</div>' +
     '<div>⚡ 아이콘 한 번에 <b>빠르게</b> 열려요</div><div>📱 주소창 없이 <b>꽉 찬 화면</b>으로 써요</div></div>';
@@ -114,8 +114,10 @@
     if (!isIOS) { location.href = "intent://" + location.host + "/#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=" + encodeURIComponent(url) + ";end"; }
   }
   // 설치 신호가 없을 때의 안내 카드
+  function icShown() { return !!(card && card.classList.contains("show")); }
   function icShowHelp(force) {
     if (!icEligible(true, force) || !document.body) return;
+    if (!force && (icShown() || forcedShown)) return;   // 단추로 이미 띄웠거나 떠 있으면 저절로 또 띄우지 않음(2026-12-14)
     if (!card) { card = document.createElement("div"); card.id = "catopsInstallCard"; card.setAttribute("role", "dialog"); card.setAttribute("aria-label", "앱 설치 안내"); document.body.appendChild(card); }
     var go = "알겠어요", steps;
     if (isInApp) {
@@ -140,6 +142,7 @@
   }
   function icShow(force) {
     if (!icEligible(false, force) || !document.body) return;
+    if (!force && (icShown() || forcedShown)) return;
     if (!card) { card = document.createElement("div"); card.id = "catopsInstallCard"; card.setAttribute("role", "dialog"); card.setAttribute("aria-label", "앱 설치 안내"); document.body.appendChild(card); }
     card.innerHTML =
       '<div class="ic-top"><img class="ic-icon" src="icons/icon-192.png" alt=""><div>' +
@@ -171,6 +174,7 @@
   // 앱 머리 「앱 설치」 단추(catops-gas Cat-i 머리) → 지금 바로 그 폰에 맞는 카드. 빠른 화면은 직접 부르고, 예비 화면은 index.html 이 신호(install)를 받아 부른다
   window.catopsInstall = function () {
     if (icTimer) { clearTimeout(icTimer); icTimer = null; }
+    forcedShown = true;   // 이번에 연 동안은 8초 뒤 저절로 뜨는 카드를 다시 안 띄움
     if (isIOS && !isInApp) return icShow(true);
     if (deferredPrompt) return icShow(true);
     icShowHelp(true);
