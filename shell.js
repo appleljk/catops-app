@@ -63,11 +63,12 @@
   });
 
   // ── 홈 화면 설치 안내 카드 ──
-  // 규칙: 두 번째 방문부터 · 연 지 20초 뒤 · 「나중에」는 7일 뒤 다시 · 3번 거절하면 그만 · 설치한 앱으로 연 사람과 PC 는 안 띄움.
+  // 규칙(2026-12-14 JK 「설치 안 한 사람한테 계속 설치 유도 · 깐 사람한테는 안 뜨게」): 첫 방문부터 · 연 지 8초 뒤 ·
+  //  「나중에」는 다음 날 다시 · 거절 횟수 제한 없음(설치할 때까지) · 설치한 앱으로 연 사람과 PC 는 안 띄움.
   // 갤럭시(크롬 등): 폰이 "설치 가능" 신호(beforeinstallprompt)를 줄 때만 띄우고 [설치] = 폰 설치 창. 신호가 없는 브라우저는 안 띄운다.
   // 아이폰: 앱이 직접 설치시킬 수 없어 「공유 → 홈 화면에 추가」 순서를 안내.
   var IC_KEY = "catops_install", IC_VISITS = "catops_install_visits";
-  var IC_DELAY = 20000, IC_SNOOZE = 7 * 24 * 3600 * 1000, IC_MAX_DECLINE = 3, IC_MIN_VISIT = 2;
+  var IC_DELAY = 8000, IC_SNOOZE = 20 * 3600 * 1000, IC_MIN_VISIT = 1;
   // 구글 주소에서 「catops.kr 열기」로 넘어온 사람(?from=google) — 설치하러 온 것이니 첫 방문이어도 3초 뒤 바로 안내
   var fromGoogle = /[?&]from=google(&|$)/.test(location.search);
   if (fromGoogle) {
@@ -85,7 +86,7 @@
   function icEligible() {
     if (!isMobile || isInstalled || navigator.onLine === false) return false;
     var s = icGet();
-    if (s.done || (s.declines || 0) >= IC_MAX_DECLINE) return false;
+    if (s.done) return false;
     if (s.next && Date.now() < s.next) return false;
     return fromGoogle || visits >= IC_MIN_VISIT;
   }
@@ -106,7 +107,7 @@
         : '<div class="ic-btns"><button type="button" class="ic-later">나중에</button><button type="button" class="ic-go">설치</button></div>');
     card.querySelector(".ic-later").onclick = icDecline;
     card.querySelector(".ic-go").onclick = function () {
-      if (isIOS) { icDecline(); return; }   // 안내만 했을 뿐 설치 여부는 모름 → 7일 뒤 다시(설치했으면 설치 앱으로 열 테니 안 뜬다)
+      if (isIOS) { icDecline(); return; }   // 안내만 했을 뿐 설치 여부는 모름 → 다음 날 다시(설치했으면 설치 앱으로 열 테니 안 뜬다)
       if (!deferredPrompt) { icHide(); return; }
       var p = deferredPrompt; deferredPrompt = null; icHide();
       p.prompt();
