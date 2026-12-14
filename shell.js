@@ -75,7 +75,10 @@
   var IC_DELAY = 8000, IC_SNOOZE = 20 * 3600 * 1000, IC_MIN_VISIT = 1;
   // 구글 주소에서 「catops.kr 열기」로 넘어온 사람(?from=google) — 설치하러 온 것이니 첫 방문이어도 3초 뒤 바로 안내
   var fromGoogle = /[?&]from=google(&|$)/.test(location.search);
-  if (fromGoogle) {
+  // 구글 주소 Cat-i 머리의 「앱 설치」 단추로 넘어온 사람(?install=1, 2026-12-15 JK 「catops.kr 열고 나서 또 찾아가야 되잖아」)
+  //  → 「나중에」를 눌렀던 폰이어도 열리자마자 설치 카드를 바로(설치 신호를 1.5초까지만 기다림)
+  var wantInstall = /[?&]install=1(&|$)/.test(location.search);
+  if (fromGoogle || wantInstall) {
     IC_DELAY = 3000;
     try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) {}   // 주소 정리(이 주소로 바로가기가 만들어지지 않게)
   }
@@ -181,4 +184,9 @@
   };
   window.addEventListener("appinstalled", function () { var s = icGet(); s.done = true; icSet(s); icHide(); });
   if (isIOS && !isInApp) icSchedule();
+  if (wantInstall && isMobile && !isInstalled) {
+    var icGo = function () { if (!forcedShown) window.catopsInstall(); };
+    if (deferredPrompt) icGo();
+    else { window.addEventListener("beforeinstallprompt", function () { setTimeout(icGo, 0); }); setTimeout(icGo, 1500); }
+  }
 })();
