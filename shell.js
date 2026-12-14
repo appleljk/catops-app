@@ -20,6 +20,8 @@
     '#catopsInstallCard .ic-steps{margin-top:min(3.6vw,35px);background:#eeeeee;border-radius:min(2.8vw,27px);padding:min(3.2vw,31px);font-size:min(3.8vw,37px);line-height:1.6;color:#262626;}' +
     '#catopsInstallCard .ic-steps b{color:#121212;}' +
     '#catopsInstallCard .ic-share{display:inline-block;width:1.15em;height:1.15em;vertical-align:-0.2em;}' +
+    '#catopsInstallCard .ic-perks{margin-top:min(3.6vw,35px);display:flex;flex-direction:column;gap:min(1.6vw,16px);font-size:min(3.8vw,37px);line-height:1.4;color:#262626;}' +
+    '#catopsInstallCard .ic-perks b{color:#121212;}' +
     '#catopsInstallCard .ic-btns{display:flex;gap:min(2.4vw,24px);margin-top:min(4vw,39px);}' +
     '#catopsInstallCard button{flex:1;font:inherit;font-size:min(4.2vw,41px);font-weight:800;padding:.78em 0;border:0;border-radius:999px;cursor:pointer;}' +
     '#catopsInstallCard .ic-later{background:#eeeeee;color:#262626;}' +
@@ -90,14 +92,18 @@
   function icSet(o) { try { localStorage.setItem(IC_KEY, JSON.stringify(o)); } catch (e) {} }
   var visits = 0;
   try { visits = (parseInt(localStorage.getItem(IC_VISITS), 10) || 0) + 1; localStorage.setItem(IC_VISITS, String(visits)); } catch (e) {}
-  function icEligible(fallback) {
+  function icEligible(fallback, force) {
     if (!isMobile || isInstalled || navigator.onLine === false) return false;
+    if (force) return true;   // 앱 머리의 「앱 설치」 단추로 직접 부름 — 「나중에」·이미 눌렀음과 상관없이 바로
     var s = icGet();
     if (s.done && !fallback) return false;   // 설치 창에서 「설치」를 눌렀던 폰 — 그래도 브라우저로 열면 「홈 화면 아이콘으로」 안내는 띄운다
     if (s.next && Date.now() < s.next) return false;
     return fromGoogle || visits >= IC_MIN_VISIT;
   }
   var card = null, deferredPrompt = null, icTimer = null;
+  // 설치하면 좋은 점(2026-12-14 JK 「홈 화면에 설치하면 다양한 기능을 더 쓸 수 있다는 내용」)
+  var PERKS = '<div class="ic-perks"><div>🎙 Cat-i에게 <b>말로 묻고 음성으로 답</b>을 들어요</div>' +
+    '<div>⚡ 아이콘 한 번에 <b>빠르게</b> 열려요</div><div>📱 주소창 없이 <b>꽉 찬 화면</b>으로 써요</div></div>';
   var SHARE_SVG = '<svg class="ic-share" viewBox="0 0 24 24" fill="none" stroke="#007aff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>';
   function icHide() { if (card) card.classList.remove("show"); }
   function icDecline() { var s = icGet(); s.declines = (s.declines || 0) + 1; s.next = Date.now() + IC_SNOOZE; icSet(s); icHide(); }
@@ -108,8 +114,8 @@
     if (!isIOS) { location.href = "intent://" + location.host + "/#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=" + encodeURIComponent(url) + ";end"; }
   }
   // 설치 신호가 없을 때의 안내 카드
-  function icShowHelp() {
-    if (!icEligible(true) || !document.body) return;
+  function icShowHelp(force) {
+    if (!icEligible(true, force) || !document.body) return;
     if (!card) { card = document.createElement("div"); card.id = "catopsInstallCard"; card.setAttribute("role", "dialog"); card.setAttribute("aria-label", "앱 설치 안내"); document.body.appendChild(card); }
     var go = "알겠어요", steps;
     if (isInApp) {
@@ -125,20 +131,20 @@
     card.innerHTML =
       '<div class="ic-top"><img class="ic-icon" src="icons/icon-192.png" alt=""><div>' +
       '<div class="ic-t">' + (isInApp ? "CAT OPS는 크롬·사파리에서 설치돼요" : "CAT OPS를 앱으로 쓰세요") + '</div>' +
-      '<div class="ic-d">홈 화면 아이콘으로 열면 주소창 없이 앱처럼 열려요</div></div></div>' +
+      '<div class="ic-d">홈 화면 아이콘으로 열면 주소창 없이 앱처럼 열려요</div></div></div>' + PERKS +
       '<div class="ic-steps">' + steps + '</div>' +
       '<div class="ic-btns"><button type="button" class="ic-later">나중에</button><button type="button" class="ic-go">' + go + '</button></div>';
     card.querySelector(".ic-later").onclick = icDecline;
     card.querySelector(".ic-go").onclick = function () { icDecline(); if (go !== "알겠어요") openOutside(); };
     requestAnimationFrame(function () { requestAnimationFrame(function () { card.classList.add("show"); }); });
   }
-  function icShow() {
-    if (!icEligible() || !document.body) return;
+  function icShow(force) {
+    if (!icEligible(false, force) || !document.body) return;
     if (!card) { card = document.createElement("div"); card.id = "catopsInstallCard"; card.setAttribute("role", "dialog"); card.setAttribute("aria-label", "앱 설치 안내"); document.body.appendChild(card); }
     card.innerHTML =
       '<div class="ic-top"><img class="ic-icon" src="icons/icon-192.png" alt=""><div>' +
       '<div class="ic-t">CAT OPS를 앱으로 설치하세요</div>' +
-      '<div class="ic-d">홈 화면에 아이콘이 생기고, 주소창 없이 앱처럼 열려요</div></div></div>' +
+      '<div class="ic-d">홈 화면에 아이콘이 생기고, 주소창 없이 앱처럼 열려요</div></div></div>' + PERKS +
       (isIOS
         ? '<div class="ic-steps">① 화면 아래 ' + SHARE_SVG + ' <b>공유</b> 버튼을 누르고<br>② <b>홈 화면에 추가</b>를 누르세요</div>' +
           '<div class="ic-btns"><button type="button" class="ic-later">다음에</button><button type="button" class="ic-go">알겠어요</button></div>'
@@ -159,9 +165,16 @@
   // 안드로이드: 연 지 8초(+여유 4초)가 지나도 설치 신호가 없으면 안내 카드로. 아이폰 앱 안 브라우저도 이쪽(공유 → 홈 화면이 안 됨)
   if ((!isIOS || isInApp) && isMobile) setTimeout(function () { if (!deferredPrompt && !icTimer) icShowHelp(); }, IC_DELAY + 4000);
   window.addEventListener("beforeinstallprompt", function (e) {
-    if (!icEligible()) return;          // 우리가 안 띄울 때는 브라우저 기본 동작 그대로 둔다
-    e.preventDefault(); deferredPrompt = e; icSchedule();
+    // 신호는 늘 잡아 둔다 — 「나중에」를 눌러 카드를 안 띄우는 날에도 앱 머리의 「앱 설치」 단추를 누르면 바로 설치 창(2026-12-14)
+    e.preventDefault(); deferredPrompt = e; if (icEligible()) icSchedule();
   });
+  // 앱 머리 「앱 설치」 단추(catops-gas Cat-i 머리) → 지금 바로 그 폰에 맞는 카드. 빠른 화면은 직접 부르고, 예비 화면은 index.html 이 신호(install)를 받아 부른다
+  window.catopsInstall = function () {
+    if (icTimer) { clearTimeout(icTimer); icTimer = null; }
+    if (isIOS && !isInApp) return icShow(true);
+    if (deferredPrompt) return icShow(true);
+    icShowHelp(true);
+  };
   window.addEventListener("appinstalled", function () { var s = icGet(); s.done = true; icSet(s); icHide(); });
   if (isIOS && !isInApp) icSchedule();
 })();

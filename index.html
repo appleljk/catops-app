@@ -136,6 +136,7 @@
     if (d.catops === "hello") { appTalks = true; return; }
     if (d.catops === "ready") { hideSplash(); return; }
     if (d.catops === "carry") { carry(d.data); return; }
+    if (d.catops === "install") { if (window.catopsInstall) window.catopsInstall(); return; }   // 앱 머리 「앱 설치」 단추
     if (d.catops !== "wake") return;
     wakeWanted = !!d.on;
     if (wakeWanted) wakeOn(); else wakeOff();
