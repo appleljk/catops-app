@@ -7,7 +7,7 @@
      주소 뒤 ?shell=frame = 이 예비 화면으로 강제 · ?reset=1 = 보관한 빠른 화면을 지우고 이 화면으로 -->
 <!-- 화면 폭 설정(viewport)은 일부러 넣지 않는다: 지금 앱은 구글 주소에서 열릴 때처럼 "넓은 화면을 폰에 맞춰 줄여 보이는" 방식으로 만들어져 있다.
      여기서 폰 폭으로 고정하면 앱 글자·버튼이 2배 이상 커진다(2026-12-04 시험에서 확인). -->
-<title>CAT OPS</title>
+<title>CAT OPS 2.0</title>
 <meta name="description" content="CAT OPS — 김해공항 기내식 현장 업무 앱">
 <meta name="theme-color" content="#ffffff">
 <link rel="manifest" href="manifest.webmanifest">
@@ -15,7 +15,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="CAT OPS">
+<meta name="apple-mobile-web-app-title" content="CAT OPS 2.0">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
   html, body { margin: 0; height: 100%; background: #ffffff; overflow: hidden; }
@@ -82,7 +82,7 @@
     if (document.getElementById("app")) return;
     var f = document.createElement("iframe");
     f.id = "app";
-    f.title = "CAT OPS";
+    f.title = "CAT OPS 2.0";
     // 폰 기능 넘겨주기: 위치(출퇴근), 카메라·사진, 마이크, 복사, 전체화면, 화면 꺼짐 방지, 공유
     f.allow = "geolocation *; camera *; microphone *; clipboard-read *; clipboard-write *; fullscreen *; screen-wake-lock *; web-share *; autoplay *";
     f.setAttribute("allowfullscreen", "");
