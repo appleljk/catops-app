@@ -1,4 +1,4 @@
-// CAT OPS 앱 껍데기 공통 — 두 화면 모두에 붙는다:
+// CATOPS 앱 껍데기 공통 — 두 화면 모두에 붙는다:
 //  ① 빠른 화면(폰에 보관한 앱 화면, sw.js 가 붙임)  ② 첫 실행·예비 화면(index.html — 구글 화면을 안에 띄움)
 // 하는 일: 설치 도우미(서비스 워커) 등록 · 새 판 알림 · 홈 화면 설치 안내 카드.
 (function () {
@@ -126,16 +126,16 @@
     if (isInApp) {
       steps = isIOS
         ? '이 화면은 앱 안 브라우저라 설치가 안 돼요.<br>① 오른쪽 아래 <b>⋯</b> 메뉴에서 <b>Safari로 열기</b><br>② Safari에서 ' + SHARE_SVG + ' <b>공유 → 홈 화면에 추가</b>'
-        : '이 화면은 ' + (isKakao ? "카톡" : "앱") + ' 안 브라우저라 설치가 안 돼요.<br>아래 <b>크롬으로 열기</b>를 누른 뒤 크롬에서 설치해 주세요.<br><span style="color:#4e4e4e">이미 설치했다면 홈 화면의 <b>CAT OPS</b> 아이콘으로 열어 주세요.</span>';
+        : '이 화면은 ' + (isKakao ? "카톡" : "앱") + ' 안 브라우저라 설치가 안 돼요.<br>아래 <b>크롬으로 열기</b>를 누른 뒤 크롬에서 설치해 주세요.<br><span style="color:#4e4e4e">이미 설치했다면 홈 화면의 <b>CATOPS</b> 아이콘으로 열어 주세요.</span>';
       if (!isIOS || isKakao) go = isIOS ? "Safari로 열기" : "크롬으로 열기";
     } else if (isSamsung) {
-      steps = '이미 설치했다면 홈 화면의 <b>CAT OPS</b> 아이콘으로 열어 주세요.<br>아직이라면 아래 <b>≡</b> 메뉴 → <b>현재 페이지 추가</b> → <b>홈 화면</b>을 누르세요.';
+      steps = '이미 설치했다면 홈 화면의 <b>CATOPS</b> 아이콘으로 열어 주세요.<br>아직이라면 아래 <b>≡</b> 메뉴 → <b>현재 페이지 추가</b> → <b>홈 화면</b>을 누르세요.';
     } else {
-      steps = '이미 설치했다면 홈 화면의 <b>CAT OPS</b> 아이콘으로 열어 주세요.<br>아직이라면 오른쪽 위 <b>⋮</b> 메뉴 → <b>앱 설치</b>(또는 <b>홈 화면에 추가</b>)를 누르세요.';
+      steps = '이미 설치했다면 홈 화면의 <b>CATOPS</b> 아이콘으로 열어 주세요.<br>아직이라면 오른쪽 위 <b>⋮</b> 메뉴 → <b>앱 설치</b>(또는 <b>홈 화면에 추가</b>)를 누르세요.';
     }
     card.innerHTML =
       '<div class="ic-top"><img class="ic-icon" src="icons/icon-192.png" alt=""><div>' +
-      '<div class="ic-t">' + (isInApp ? "CAT OPS는 크롬·사파리에서 설치돼요" : "CAT OPS를 앱으로 쓰세요") + '</div>' +
+      '<div class="ic-t">' + (isInApp ? "CATOPS는 크롬·사파리에서 설치돼요" : "CATOPS를 앱으로 쓰세요") + '</div>' +
       '<div class="ic-d">홈 화면 아이콘으로 열면 주소창 없이 앱처럼 열려요</div></div></div>' + PERKS +
       '<div class="ic-steps">' + steps + '</div>' +
       '<div class="ic-btns"><button type="button" class="ic-later">나중에</button><button type="button" class="ic-go">' + go + '</button></div>';
@@ -149,7 +149,7 @@
     if (!card) { card = document.createElement("div"); card.id = "catopsInstallCard"; card.setAttribute("role", "dialog"); card.setAttribute("aria-label", "앱 설치 안내"); document.body.appendChild(card); }
     card.innerHTML =
       '<div class="ic-top"><img class="ic-icon" src="icons/icon-192.png" alt=""><div>' +
-      '<div class="ic-t">CAT OPS를 앱으로 설치하세요</div>' +
+      '<div class="ic-t">CATOPS를 앱으로 설치하세요</div>' +
       '<div class="ic-d">홈 화면에 아이콘이 생기고, 주소창 없이 앱처럼 열려요</div></div></div>' + PERKS +
       (isIOS
         ? '<div class="ic-steps">① 화면 아래 ' + SHARE_SVG + ' <b>공유</b> 버튼을 누르고<br>② <b>홈 화면에 추가</b>를 누르세요</div>' +

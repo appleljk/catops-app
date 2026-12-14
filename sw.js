@@ -1,11 +1,11 @@
-// CAT OPS 껍데기 서비스 워커 (업계 표준 "앱 껍데기 + 데이터 통신" 방식, 2026-12-04)
+// CATOPS 껍데기 서비스 워커 (업계 표준 "앱 껍데기 + 데이터 통신" 방식, 2026-12-04)
 //  · 빠른 화면: 구글 웹앱의 화면 파일(index + css + js-* 합본, 약 1.3MB)을 폰에 보관해 두고, 앱을 열면 그것을 즉시 내보낸다.
 //    서버 함수 호출은 gas-run.js 가 구글 웹앱(doPost)으로 보낸다 → 데이터는 늘 최신, 화면만 폰에서.
 //  · 새 판 확인: 빠른 화면으로 열 때마다(15초에 한 번까지) 뒤에서 판 번호를 물어 바뀌었으면 받아 둔다 → 화면 위에 「새 버전이 준비됐어요 · 적용」.
 //  · 보관본이 없으면(첫 실행·받기 실패) 예비 화면 index.html(구글 화면을 안에 띄우는 예전 방식)로 열고, 앱이 다 뜬 뒤 받아 둔다.
 //  · 껍데기 파일(이 폴더)을 고치면 아래 VERSION 숫자를 올린다(폰에 남은 옛 파일 교체). 앱 화면 판은 따로 보관(BUNDLE).
 importScripts("config.js");
-var VERSION = "catops-shell-v20";   // v20: 구글 주소 「앱 설치」 단추로 넘어오면(?install=1) 열리자마자 설치 카드(2026-12-15) · v19: 앱 머리 「앱 설치」 단추로 설치 카드 바로 · 카드에 설치하면 좋은 점(2026-12-14) · v18: 설치 신호 없을 때 안내(이미 설치·삼성 인터넷·카톡 안 → 크롬으로 열기, 2026-12-14) · v17: 설치 안내 카드 — 거절 제한 없이 하루 한 번(2026-12-14) · v16: CAT OPS 2.0 이름·아이콘
+var VERSION = "catops-shell-v21";   // v21: CATOPS 붙여 쓰기(2026-12-15) · v20: 구글 주소 「앱 설치」 단추로 넘어오면(?install=1) 열리자마자 설치 카드(2026-12-15) · v19: 앱 머리 「앱 설치」 단추로 설치 카드 바로 · 카드에 설치하면 좋은 점(2026-12-14) · v18: 설치 신호 없을 때 안내(이미 설치·삼성 인터넷·카톡 안 → 크롬으로 열기, 2026-12-14) · v17: 설치 안내 카드 — 거절 제한 없이 하루 한 번(2026-12-14) · v16: CATOPS 2.0 이름·아이콘
 var BUNDLE = "catops-bundle", BKEY = "./bundle.html";
 var FILES = [
   "./",
@@ -48,7 +48,7 @@ function shape(html, v) {
     '<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#ffffff">' +
     '<link rel="icon" type="image/png" href="icons/favicon-48.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">' +
     '<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">' +
-    '<meta name="apple-mobile-web-app-title" content="CAT OPS"><meta name="apple-mobile-web-app-status-bar-style" content="default">';
+    '<meta name="apple-mobile-web-app-title" content="CATOPS"><meta name="apple-mobile-web-app-status-bar-style" content="default">';
   var m = /<head[^>]*>/i.exec(html);
   html = m ? html.slice(0, m.index + m[0].length) + head + html.slice(m.index + m[0].length) : head + html;
   var tail = '<script src="shell.js"></script>';
