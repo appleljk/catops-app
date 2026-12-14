@@ -65,7 +65,9 @@
   // ── 홈 화면 설치 안내 카드 ──
   // 규칙(2026-12-14 JK 「설치 안 한 사람한테 계속 설치 유도 · 깐 사람한테는 안 뜨게」): 첫 방문부터 · 연 지 8초 뒤 ·
   //  「나중에」는 다음 날 다시 · 거절 횟수 제한 없음(설치할 때까지) · 설치한 앱으로 연 사람과 PC 는 안 띄움.
-  // 갤럭시(크롬 등): 폰이 "설치 가능" 신호(beforeinstallprompt)를 줄 때만 띄우고 [설치] = 폰 설치 창. 신호가 없는 브라우저는 안 띄운다.
+  // 갤럭시(크롬 등): 폰이 "설치 가능" 신호(beforeinstallprompt)를 주면 [설치] = 폰 설치 창.
+  //  신호가 안 오면(이미 설치함 · 삼성 인터넷 · 카톡 같은 앱 안 브라우저 — 2026-12-14 JK 「브라우저로 쓰는 사람한테 안 뜨나?」)
+  //  그 브라우저에 맞는 안내를 대신 띄운다: 앱 안 브라우저 = 「크롬으로 열기」 단추, 그 밖 = 「이미 설치했다면 홈 화면 아이콘으로 / ⋮ 메뉴 → 앱 설치」.
   // 아이폰: 앱이 직접 설치시킬 수 없어 「공유 → 홈 화면에 추가」 순서를 안내.
   var IC_KEY = "catops_install", IC_VISITS = "catops_install_visits";
   var IC_DELAY = 8000, IC_SNOOZE = 20 * 3600 * 1000, IC_MIN_VISIT = 1;
@@ -78,15 +80,20 @@
   var ua = navigator.userAgent || "";
   var isIOS = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
   var isMobile = isIOS || /Android/i.test(ua);
+  // 어떤 브라우저인가 — 앱 안 브라우저(카톡·네이버·밴드 등)는 설치가 안 되고, 삼성 인터넷은 설치 신호를 안 준다
+  var isKakao = /KAKAOTALK/i.test(ua);
+  var isInApp = isKakao || /NAVER\(inapp|NAVER\/|\bLine\/|Instagram|FBAN|FBAV|BAND\/|DaumApps|everytimeApp/i.test(ua) || (/Android/i.test(ua) && /; wv\)/.test(ua)) ||
+    (isIOS && !/Safari\//i.test(ua) && !/CriOS|FxiOS|EdgiOS/i.test(ua));
+  var isSamsung = /SamsungBrowser/i.test(ua);
   var isInstalled = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
   function icGet() { try { return JSON.parse(localStorage.getItem(IC_KEY) || "{}") || {}; } catch (e) { return {}; } }
   function icSet(o) { try { localStorage.setItem(IC_KEY, JSON.stringify(o)); } catch (e) {} }
   var visits = 0;
   try { visits = (parseInt(localStorage.getItem(IC_VISITS), 10) || 0) + 1; localStorage.setItem(IC_VISITS, String(visits)); } catch (e) {}
-  function icEligible() {
+  function icEligible(fallback) {
     if (!isMobile || isInstalled || navigator.onLine === false) return false;
     var s = icGet();
-    if (s.done) return false;
+    if (s.done && !fallback) return false;   // 설치 창에서 「설치」를 눌렀던 폰 — 그래도 브라우저로 열면 「홈 화면 아이콘으로」 안내는 띄운다
     if (s.next && Date.now() < s.next) return false;
     return fromGoogle || visits >= IC_MIN_VISIT;
   }
@@ -94,6 +101,37 @@
   var SHARE_SVG = '<svg class="ic-share" viewBox="0 0 24 24" fill="none" stroke="#007aff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>';
   function icHide() { if (card) card.classList.remove("show"); }
   function icDecline() { var s = icGet(); s.declines = (s.declines || 0) + 1; s.next = Date.now() + IC_SNOOZE; icSet(s); icHide(); }
+  // 앱 안 브라우저에서 밖(크롬·사파리)으로 — 카톡은 전용 주소, 안드로이드 그 밖은 크롬 intent
+  function openOutside() {
+    var url = location.origin + "/";
+    if (isKakao) { location.href = "kakaotalk://web/openExternal?url=" + encodeURIComponent(url); return; }
+    if (!isIOS) { location.href = "intent://" + location.host + "/#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=" + encodeURIComponent(url) + ";end"; }
+  }
+  // 설치 신호가 없을 때의 안내 카드
+  function icShowHelp() {
+    if (!icEligible(true) || !document.body) return;
+    if (!card) { card = document.createElement("div"); card.id = "catopsInstallCard"; card.setAttribute("role", "dialog"); card.setAttribute("aria-label", "앱 설치 안내"); document.body.appendChild(card); }
+    var go = "알겠어요", steps;
+    if (isInApp) {
+      steps = isIOS
+        ? '이 화면은 앱 안 브라우저라 설치가 안 돼요.<br>① 오른쪽 아래 <b>⋯</b> 메뉴에서 <b>Safari로 열기</b><br>② Safari에서 ' + SHARE_SVG + ' <b>공유 → 홈 화면에 추가</b>'
+        : '이 화면은 ' + (isKakao ? "카톡" : "앱") + ' 안 브라우저라 설치가 안 돼요.<br>아래 <b>크롬으로 열기</b>를 누른 뒤 크롬에서 설치해 주세요.<br><span style="color:#4e4e4e">이미 설치했다면 홈 화면의 <b>CAT OPS</b> 아이콘으로 열어 주세요.</span>';
+      if (!isIOS || isKakao) go = isIOS ? "Safari로 열기" : "크롬으로 열기";
+    } else if (isSamsung) {
+      steps = '이미 설치했다면 홈 화면의 <b>CAT OPS</b> 아이콘으로 열어 주세요.<br>아직이라면 아래 <b>≡</b> 메뉴 → <b>현재 페이지 추가</b> → <b>홈 화면</b>을 누르세요.';
+    } else {
+      steps = '이미 설치했다면 홈 화면의 <b>CAT OPS</b> 아이콘으로 열어 주세요.<br>아직이라면 오른쪽 위 <b>⋮</b> 메뉴 → <b>앱 설치</b>(또는 <b>홈 화면에 추가</b>)를 누르세요.';
+    }
+    card.innerHTML =
+      '<div class="ic-top"><img class="ic-icon" src="icons/icon-192.png" alt=""><div>' +
+      '<div class="ic-t">' + (isInApp ? "CAT OPS는 크롬·사파리에서 설치돼요" : "CAT OPS를 앱으로 쓰세요") + '</div>' +
+      '<div class="ic-d">홈 화면 아이콘으로 열면 주소창 없이 앱처럼 열려요</div></div></div>' +
+      '<div class="ic-steps">' + steps + '</div>' +
+      '<div class="ic-btns"><button type="button" class="ic-later">나중에</button><button type="button" class="ic-go">' + go + '</button></div>';
+    card.querySelector(".ic-later").onclick = icDecline;
+    card.querySelector(".ic-go").onclick = function () { icDecline(); if (go !== "알겠어요") openOutside(); };
+    requestAnimationFrame(function () { requestAnimationFrame(function () { card.classList.add("show"); }); });
+  }
   function icShow() {
     if (!icEligible() || !document.body) return;
     if (!card) { card = document.createElement("div"); card.id = "catopsInstallCard"; card.setAttribute("role", "dialog"); card.setAttribute("aria-label", "앱 설치 안내"); document.body.appendChild(card); }
@@ -118,10 +156,12 @@
     requestAnimationFrame(function () { requestAnimationFrame(function () { card.classList.add("show"); }); });
   }
   function icSchedule() { if (icTimer || !icEligible()) return; icTimer = setTimeout(icShow, IC_DELAY); }
+  // 안드로이드: 연 지 8초(+여유 4초)가 지나도 설치 신호가 없으면 안내 카드로. 아이폰 앱 안 브라우저도 이쪽(공유 → 홈 화면이 안 됨)
+  if ((!isIOS || isInApp) && isMobile) setTimeout(function () { if (!deferredPrompt && !icTimer) icShowHelp(); }, IC_DELAY + 4000);
   window.addEventListener("beforeinstallprompt", function (e) {
     if (!icEligible()) return;          // 우리가 안 띄울 때는 브라우저 기본 동작 그대로 둔다
     e.preventDefault(); deferredPrompt = e; icSchedule();
   });
   window.addEventListener("appinstalled", function () { var s = icGet(); s.done = true; icSet(s); icHide(); });
-  if (isIOS) icSchedule();
+  if (isIOS && !isInApp) icSchedule();
 })();
