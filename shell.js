@@ -1,6 +1,6 @@
 // CATOPS 앱 껍데기 공통 — 두 화면 모두에 붙는다:
 //  ① 빠른 화면(폰에 보관한 앱 화면, sw.js 가 붙임)  ② 첫 실행·예비 화면(index.html — 구글 화면을 안에 띄움)
-// 하는 일: 설치 도우미(서비스 워커) 등록 · 새 판 알림 · 홈 화면 설치 안내 카드.
+// 하는 일: 설치 도우미(서비스 워커) 등록 · 새 판 조용히 적용 · 홈 화면 설치 안내 카드.
 (function () {
   if (window.__catopsShell) return;
   window.__catopsShell = true;
@@ -25,13 +25,7 @@
     '#catopsInstallCard .ic-btns{display:flex;gap:min(2.4vw,24px);margin-top:min(4vw,39px);}' +
     '#catopsInstallCard button{flex:1;font:inherit;font-size:min(4.2vw,41px);font-weight:800;padding:.78em 0;border:0;border-radius:999px;cursor:pointer;}' +
     '#catopsInstallCard .ic-later{background:#eeeeee;color:#262626;}' +
-    '#catopsInstallCard .ic-go{background:#121212;color:#ffffff;}' +
-    '#catopsUpdate{position:fixed;left:50%;top:calc(2.4vw + env(safe-area-inset-top,0px));z-index:2147483001;transform:translate(-50%,-160%);' +
-    'transition:transform .35s cubic-bezier(.2,.8,.2,1);display:flex;align-items:center;gap:min(3vw,29px);white-space:nowrap;' +
-    'background:#121212;color:#ffffff;border-radius:999px;padding:min(2.2vw,21px) min(2.2vw,21px) min(2.2vw,21px) min(5vw,49px);' +
-    'box-shadow:0 1.6vw 6vw rgba(0,0,0,.28);font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;font-size:min(3.8vw,37px);font-weight:700;}' +
-    '#catopsUpdate.show{transform:translate(-50%,0);}' +
-    '#catopsUpdate button{font:inherit;font-weight:800;border:0;border-radius:999px;padding:.55em 1.2em;background:#00afff;color:#121212;cursor:pointer;}';
+    '#catopsInstallCard .ic-go{background:#121212;color:#ffffff;}';
   var st = document.createElement("style"); st.textContent = css; (document.head || document.documentElement).appendChild(st);
 
   // ── 설치 도우미(서비스 워커) ──
@@ -48,20 +42,65 @@
   // 예비 화면(index.html)이 앱 준비 뒤 부른다 → 빠른 화면을 폰에 받아 둔다(다음부터 빠른 화면으로 열림)
   window.catopsPrime = function () { swSay("prime"); };
 
-  // ── 새 판 알림: 빠른 화면으로 연 상태에서 뒤에서 새 판을 받아 두면 위쪽에 한 줄 ──
-  function showUpdate() {
-    if (document.getElementById("catopsUpdate")) return;
-    var b = document.createElement("div");
-    b.id = "catopsUpdate"; b.setAttribute("role", "status");
-    b.innerHTML = '<span>새 버전이 준비됐어요</span><button type="button">적용</button>';
-    b.querySelector("button").onclick = function () { location.reload(); };
-    document.body.appendChild(b);
-    requestAnimationFrame(function () { requestAnimationFrame(function () { b.classList.add("show"); }); });
+  // ── 새 판 조용히 적용(2026-12-15 JK 「버전 업데이트 버튼은 안 띄우고 유저 업데이트」) ──
+  // 예전: 새 판을 받아 두면 위쪽에 「새 버전이 준비됐어요 · 적용」 줄을 띄웠다.
+  // 지금: 줄 없이, 새 판을 받아 둔 뒤 직원이 앱을 나갔다 다시 들어오는 순간 저절로 새로 부른다.
+  //  단, 입력한 게 날아가지 않게 아래일 때는 이번엔 건너뛰고 다음에 다시 들어올 때 본다:
+  //   ① 글자 칸에 쓴 글이 남아 있음(직원이 직접 친 칸만 — 앱이 미리 채운 칸은 셈하지 않음) · 지금 글자 칸에 커서가 있음
+  //   ② 고르기·체크·서명 그림을 10분 안에 건드렸고 그 칸이 아직 화면에 있음
+  //   ③ 팝업(공지·서명 등 role=dialog)이 열려 있음 · Cat-i 마이크가 듣는 중
+  //   ④ 앱 안에서 누른 직후(3초 안) 화면이 꺼짐 — 사진 찍기·파일 고르기·전화 걸기 등으로 잠깐 나간 것이라 돌아오면 그대로여야 함
+  var pendingV = "", touched = [], lastTap = 0, tapLeave = false;
+  function isText(el) {
+    if (el.isContentEditable) return true;
+    var tg = el.tagName;
+    if (tg === "TEXTAREA") return true;
+    if (tg !== "INPUT") return false;
+    return /^(text|search|email|number|tel|url|password|date|time|datetime-local|month|week|)$/i.test(el.type || "");
   }
+  function shown(el) { return !!(el && el.isConnected && el.getClientRects().length); }
+  function mark(ev) {
+    var el = ev.target;
+    if (!el || el.nodeType !== 1) return;
+    for (var i = 0; i < touched.length; i++) if (touched[i].el === el) { touched[i].t = Date.now(); return; }
+    touched.push({ el: el, t: Date.now() });
+    if (touched.length > 60) touched.shift();
+  }
+  document.addEventListener("input", mark, true);
+  document.addEventListener("change", mark, true);
+  document.addEventListener("pointerdown", function (ev) {
+    lastTap = Date.now();
+    if (ev.target && ev.target.tagName === "CANVAS") mark(ev);   // 서명 그림
+  }, true);
+  function busy() {
+    var a = document.activeElement;
+    if (a && a !== document.body && (isText(a) || a.tagName === "SELECT")) return true;
+    var now = Date.now();
+    touched = touched.filter(function (x) { return x.el.isConnected; });
+    for (var i = 0; i < touched.length; i++) {
+      var el = touched[i].el;
+      if (!shown(el)) continue;
+      if (isText(el)) { if (String(el.isContentEditable ? el.textContent : el.value || "").trim()) return true; }
+      else if (now - touched[i].t < 600000) return true;
+    }
+    var dl = document.querySelectorAll('[role="dialog"],[aria-modal="true"]');
+    for (var j = 0; j < dl.length; j++) if (shown(dl[j]) && getComputedStyle(dl[j]).display !== "none") return true;
+    try { if (window._catiRec) return true; } catch (e) {}
+    if (shown(document.getElementById("catiLive"))) return true;
+    return false;
+  }
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "hidden") { tapLeave = Date.now() - lastTap < 3000; return; }
+    if (!pendingV || pendingV === window.CATOPS_BUNDLE_V) return;
+    if (tapLeave) { tapLeave = false; return; }
+    if (busy()) return;
+    pendingV = "";
+    location.reload();
+  });
   if (sw) sw.addEventListener("message", function (ev) {
     var d = ev.data;
     if (!d || d.catops !== "update" || !window.CATOPS_BUNDLE_V || d.v === window.CATOPS_BUNDLE_V) return;
-    if (document.body) showUpdate(); else window.addEventListener("DOMContentLoaded", showUpdate);
+    pendingV = d.v;   // 알림 없이 기억만 → 다음에 다시 들어올 때 적용
   });
 
   // ── 홈 화면 설치 안내 카드 ──
