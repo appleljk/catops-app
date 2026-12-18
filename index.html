@@ -9,7 +9,7 @@
      여기서 폰 폭으로 고정하면 앱 글자·버튼이 2배 이상 커진다(2026-12-04 시험에서 확인). -->
 <title>CATOPS 2.0</title>
 <meta name="description" content="CATOPS — 김해공항 기내식 현장 업무 앱">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#10141b">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/favicon-48.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -18,19 +18,22 @@
 <meta name="apple-mobile-web-app-title" content="CATOPS 2.0">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
-  html, body { margin: 0; height: 100%; background: #ffffff; overflow: hidden; }
+  html, body { margin: 0; height: 100%; background: #10141b; overflow: hidden; }
   #app {
     position: fixed; inset: 0; width: 100%; height: 100%; height: 100dvh;
-    border: 0; display: block; background: #ffffff;
+    border: 0; display: block; background: #10141b;
   }
   /* 구글 앱이 열리는 동안 로딩 표시만(업계 표준: 브랜드 시작 화면은 폰이 설치 앱 실행 때 한 번만 띄움).
      앱 자체 로딩 덮개(css #splash .loading-spinner)와 같은 모양·크기·위치 → 껍데기 → 앱으로 넘어가도 하나로 이어져 보인다. */
+  /* 2026-12-18 JK 「시작 화면 너무 구려 · 우리 화면으로」: 폰이 그리는 시작 화면(manifest 바탕 #10141b + 창문 그림)과
+     같은 바탕 · 같은 그림 · 같은 자리 → 폰 시작 화면 → 이 화면 → 앱이 한 장처럼 이어진다. 그림 아래 작은 도는 줄만 */
   #splash {
-    position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
-    background: #ffffff; z-index: 2;
+    position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: min(5vw, 6vh);
+    background: #10141b; z-index: 2;
   }
+  #splash img { width: min(30vw, 34vh); height: auto; display: block; }   /* 폰은 가상 폭 980 화면이라 px 대신 화면 비율로 */
   #splash .spin {
-    width: 88px; height: 88px; box-sizing: border-box; border: 8px solid #d7d7d7; border-top-color: #00afff;
+    width: min(6vw, 7vh); height: min(6vw, 7vh); box-sizing: border-box; border: min(.8vw, 1vh) solid rgba(255,255,255,.14); border-top-color: #ff8a2a;
     border-radius: 50%; animation: spin 0.8s linear infinite;
   }
   @keyframes spin { to { transform: rotate(360deg); } }
@@ -52,7 +55,7 @@
 </style>
 </head>
 <body>
-<div id="splash" aria-label="불러오는 중"><div class="spin"></div></div>
+<div id="splash" aria-label="불러오는 중"><img src="icons/icon-splash-512.png" alt=""><div class="spin"></div></div>
 <div id="offline">
   <img src="icons/logo.png" alt="">
   <div class="t">인터넷 연결이 없습니다</div>
