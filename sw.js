@@ -5,7 +5,7 @@
 //  · 보관본이 없으면(첫 실행·받기 실패) 예비 화면 index.html(구글 화면을 안에 띄우는 예전 방식)로 열고, 앱이 다 뜬 뒤 받아 둔다.
 //  · 껍데기 파일(이 폴더)을 고치면 아래 VERSION 숫자를 올린다(폰에 남은 옛 파일 교체). 앱 화면 판은 따로 보관(BUNDLE).
 importScripts("config.js");
-var VERSION = "catops-shell-v31";   // v31: 가로 화면 허용(manifest orientation portrait → any · 폰 가로 = PC처럼 나눈 화면, 2026-12-18 JK) · v30: 아이콘 JK 예시 사진대로 새로 그림(밝은 창틀 · 둥근 창 · 2026-12-17) · v29: 아이콘 처음 창문 테두리 그림으로 다시(2026-12-17 JK) · v28: 아이콘 다시 밝은 창틀 그림(v26)으로 — JK 폰 화면 그대로(2026-12-17) · v27: 아이콘 처음 CATOPS 2.0 그림으로 되돌림(2026-12-17 JK) · v26: 아이콘 바탕 전부 창틀 색 · 글자 위 안 잘리게(2026-12-17) · v25: 아이콘 창을 삼성 폰 보이는 칸(가운데 80%) 안으로(2026-12-17) · v24: 아이콘 3번안(창 크게 · 모든 크기 한 장, 2026-12-17) · v23: 아이콘 한 장으로 통일 · 창 크게(3번안, 2026-12-17) · v22: 새 판 알림 줄 없앰 → 나갔다 들어올 때 조용히 적용(입력 중이면 건너뜀, 2026-12-15) · v21: CATOPS 붙여 쓰기(2026-12-15) · v20: 구글 주소 「앱 설치」 단추로 넘어오면(?install=1) 열리자마자 설치 카드(2026-12-15) · v19: 앱 머리 「앱 설치」 단추로 설치 카드 바로 · 카드에 설치하면 좋은 점(2026-12-14) · v18: 설치 신호 없을 때 안내(이미 설치·삼성 인터넷·카톡 안 → 크롬으로 열기, 2026-12-14) · v17: 설치 안내 카드 — 거절 제한 없이 하루 한 번(2026-12-14) · v16: CATOPS 2.0 이름·아이콘
+var VERSION = "catops-shell-v32";   // v32: 가로 화면 잘림 — 배율을 실제 창 폭으로 (2026-12-18 JK) · v31: 가로 화면 허용(manifest orientation portrait → any · 폰 가로 = PC처럼 나눈 화면, 2026-12-18 JK) · v30: 아이콘 JK 예시 사진대로 새로 그림(밝은 창틀 · 둥근 창 · 2026-12-17) · v29: 아이콘 처음 창문 테두리 그림으로 다시(2026-12-17 JK) · v28: 아이콘 다시 밝은 창틀 그림(v26)으로 — JK 폰 화면 그대로(2026-12-17) · v27: 아이콘 처음 CATOPS 2.0 그림으로 되돌림(2026-12-17 JK) · v26: 아이콘 바탕 전부 창틀 색 · 글자 위 안 잘리게(2026-12-17) · v25: 아이콘 창을 삼성 폰 보이는 칸(가운데 80%) 안으로(2026-12-17) · v24: 아이콘 3번안(창 크게 · 모든 크기 한 장, 2026-12-17) · v23: 아이콘 한 장으로 통일 · 창 크게(3번안, 2026-12-17) · v22: 새 판 알림 줄 없앰 → 나갔다 들어올 때 조용히 적용(입력 중이면 건너뜀, 2026-12-15) · v21: CATOPS 붙여 쓰기(2026-12-15) · v20: 구글 주소 「앱 설치」 단추로 넘어오면(?install=1) 열리자마자 설치 카드(2026-12-15) · v19: 앱 머리 「앱 설치」 단추로 설치 카드 바로 · 카드에 설치하면 좋은 점(2026-12-14) · v18: 설치 신호 없을 때 안내(이미 설치·삼성 인터넷·카톡 안 → 크롬으로 열기, 2026-12-14) · v17: 설치 안내 카드 — 거절 제한 없이 하루 한 번(2026-12-14) · v16: CATOPS 2.0 이름·아이콘
 var BUNDLE = "catops-bundle", BKEY = "./bundle.html";
 var FILES = [
   "./",
@@ -55,13 +55,15 @@ function shape(html, v) {
   var i = html.toLowerCase().lastIndexOf("</body>");
   return i >= 0 ? html.slice(0, i) + tail + html.slice(i) : html + tail;
 }
+// 2026-12-18 JK 「가로 모드에서 화면이 꽉 안 차고 잘림」: 배율 기준을 폰 화면 전체(screen.width)가 아니라 실제 앱 창 폭(보이는 칸 폭 × 배율 = 기기 폭, 확대해도 그대로)으로.
+//  가로로 눕히면 카메라 구멍 띠 · 오른쪽 버튼 줄만큼 창이 좁아 오른쪽 11% 가 잘렸다. 카메라 구멍 띠는 시스템이 비워 두는 기본(레터박스) 그대로 — 고정 칸이 많아 그 밑으로 내용이 들어가지 않게.
 // 화면 폭 고정(2026-12-04): 폭 설정이 아예 없으면 폰 브라우저가 "옆으로 삐져나간 내용"(탭 넘김 애니메이션 등)까지 다 보이게
 //  화면을 980보다 넓게 잡고 축소해 버린다(앱이 화면 왼쪽 2/3 크기로 쪼그라드는 현상). 구글 안에서는 그 칸이 980으로 잘려 있어 없던 일.
 //  → 폭 980 고정 + 그보다 작게 축소 금지(확대는 그대로 가능). 폰을 돌리거나 접고 펴면 다시 계산. 내보낼 때마다 붙인다(보관본이 옛 판이어도 적용).
 var VP =
   '<meta name="viewport" data-catops-vp content="width=980">' +
-  '<script>(function(){var m=document.querySelector("meta[data-catops-vp]"),w=0;function f(){var sw=screen.width||980;if(sw===w)return;w=sw;var s=sw/980;' +
-  'm.setAttribute("content","width=980, initial-scale="+s+", minimum-scale="+s);}f();addEventListener("orientationchange",function(){setTimeout(f,300);});addEventListener("resize",f);})();<\/script>';
+  '<script>(function(){var m=document.querySelector("meta[data-catops-vp]"),w=0;function f(){var v=window.visualViewport,sw=screen.width||980,r=v&&v.width&&v.scale?v.width*v.scale:sw;sw=Math.round(Math.min(sw,r||sw));if(Math.abs(sw-w)<2)return;w=sw;var s=sw/980;' +
+  'm.setAttribute("content","width=980, initial-scale="+s+", minimum-scale="+s+"");}f();addEventListener("orientationchange",function(){setTimeout(f,300);});addEventListener("resize",f);if(window.visualViewport)visualViewport.addEventListener("resize",f);})();<\/script>';
 function vpFix(html) {
   if (html.indexOf("data-catops-vp") >= 0) return html;
   var m = /<head[^>]*>/i.exec(html);
