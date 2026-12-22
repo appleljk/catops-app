@@ -25,7 +25,15 @@
     '#catopsInstallCard .ic-btns{display:flex;gap:min(2.4vw,24px);margin-top:min(4vw,39px);}' +
     '#catopsInstallCard button{flex:1;font:inherit;font-size:min(4.2vw,41px);font-weight:800;padding:.78em 0;border:0;border-radius:999px;cursor:pointer;}' +
     '#catopsInstallCard .ic-later{background:#eeeeee;color:#262626;}' +
-    '#catopsInstallCard .ic-go{background:#121212;color:#ffffff;}';
+    '#catopsInstallCard .ic-go{background:#121212;color:#ffffff;}' +
+    // 다크 화면(html[data-theme=dark] — 앱 index 맨 위 · 예비 화면이 붙임)에서는 카드도 어둡게(2026-12-22)
+    'html[data-theme="dark"] #catopsInstallCard{background:#262626;color:#f2f2f2;box-shadow:0 1.6vw 6vw rgba(0,0,0,.6);}' +
+    'html[data-theme="dark"] #catopsInstallCard .ic-d{color:#a8a8a8;}' +
+    'html[data-theme="dark"] #catopsInstallCard .ic-steps{background:#333333;color:#f2f2f2;}' +
+    'html[data-theme="dark"] #catopsInstallCard .ic-steps span{color:#a8a8a8 !important;}' +
+    'html[data-theme="dark"] #catopsInstallCard :is(.ic-steps b,.ic-perks,.ic-perks b){color:#f2f2f2;}' +
+    'html[data-theme="dark"] #catopsInstallCard .ic-later{background:#333333;color:#f2f2f2;}' +
+    'html[data-theme="dark"] #catopsInstallCard .ic-go{background:#f2f2f2;color:#121212;}';
   var st = document.createElement("style"); st.textContent = css; (document.head || document.documentElement).appendChild(st);
 
   // ── 설치 도우미(서비스 워커) ──

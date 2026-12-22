@@ -17,11 +17,30 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="CATOPS 2.0">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
+<script>
+/* 화면밝기(2026-12-22 JK 전수 조사): 폰에 저장된 선택(앱과 같은 칸 · 같은 규칙)으로 이 예비 화면의 바탕 · 끊김 안내 · 폰 위쪽 줄 색을 맞춘다.
+   시작 그림(#splash)은 폰이 띄우는 시작 화면(manifest #121212)에서 이어지는 한 장이라 늘 짙은 바탕 그대로 */
+(function () {
+  function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function ok(m) { return m === "auto" || m === "system" || m === "light" || m === "dark"; }
+  window.catopsTheme = function (light) { document.documentElement.setAttribute("data-theme", light ? "light" : "dark"); };
+  window.catopsBar = function (light) { var m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = light ? "#ffffff" : "#121212"; };
+  var sb = get("catops_sabun"), v = sb ? get("uiThemeV2_" + sb) : null;
+  if (!ok(v)) v = get("uiThemeLast");
+  if (!ok(v)) v = "auto";
+  var h = new Date().getHours(), sys = true;
+  try { sys = !matchMedia("(prefers-color-scheme: dark)").matches; } catch (e) {}
+  window.catopsTheme(v === "light" ? true : v === "dark" ? false : v === "system" ? sys : h >= 5 && h < 17);
+})();
+</script>
 <style>
-  html, body { margin: 0; height: 100%; background: #121212; overflow: hidden; }
+  html[data-theme="light"] { --pg: #ffffff; --ink: #141414; --sub: #5e5e5e; --onink: #ffffff; }
+  html[data-theme="dark"] { --pg: #121212; --ink: #f2f2f2; --sub: #a8a8a8; --onink: #121212; }
+  html, body { margin: 0; height: 100%; background: var(--pg, #121212); overflow: hidden; }
   #app {
     position: fixed; inset: 0; width: 100%; height: 100%; height: 100dvh;
-    border: 0; display: block; background: #121212;
+    border: 0; display: block; background: var(--pg, #121212);
+    color-scheme: light dark;   /* 폰의 밝기 설정이 안쪽 앱(「시스템」 모드)에 그대로 전해지게 */
   }
   /* 구글 앱이 열리는 동안 로딩 표시만(업계 표준: 브랜드 시작 화면은 폰이 설치 앱 실행 때 한 번만 띄움).
      앱 자체 로딩 덮개(css #splash .loading-spinner)와 같은 모양·크기·위치 → 껍데기 → 앱으로 넘어가도 하나로 이어져 보인다. */
@@ -41,16 +60,17 @@
   /* 인터넷이 끊겼을 때 안내 */
   #offline {
     position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center;
-    gap: min(4vw, 22px); padding: 6vw; box-sizing: border-box; background: #ffffff; z-index: 3;
-    font-family: -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; color: #121212; text-align: center;
+    gap: min(4vw, 22px); padding: 6vw; box-sizing: border-box; background: var(--pg, #ffffff); z-index: 3;
+    font-family: -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; color: var(--ink, #121212); text-align: center;
   }
   #offline.show { display: flex; }
   #offline img { width: min(40vw, 360px); height: auto; opacity: .85; }
+  html[data-theme="dark"] #offline img { border-radius: min(4vw, 36px); }   /* 로고 그림 바탕이 흰색이라 다크에서는 모서리만 둥글게 */
   #offline .t { font-size: min(5.4vw, 30px); font-weight: 800; }
-  #offline .d { font-size: min(4.2vw, 22px); color: #4e4e4e; line-height: 1.5; }
+  #offline .d { font-size: min(4.2vw, 22px); color: var(--sub, #4e4e4e); line-height: 1.5; }
   #offline button {
     font-size: min(4.4vw, 22px); font-weight: 800; padding: 0.8em 2em; border: 0; border-radius: 999px;
-    background: #121212; color: #ffffff;
+    background: var(--ink, #121212); color: var(--onink, #ffffff);
   }
 </style>
 </head>
@@ -76,8 +96,10 @@
   // 앱 로딩 표시와 같은 모양이라 바로 걷어도 티가 나지 않는다.
   // 걷은 뒤(앱이 다 뜬 뒤) 빠른 화면을 폰에 받아 둔다 → 다음부터는 이 예비 화면 대신 빠른 화면으로 열린다(sw.js).
   var primed = false;
+  var appLight = null;   // 앱이 알려 준 지금 화면밝기(theme 신호) — 시작 그림을 걷을 때부터 바탕 · 폰 위쪽 줄을 그 색으로
+  function appTheme() { if (appLight === null || !splash.classList.contains("hide")) return; window.catopsTheme(appLight); window.catopsBar(appLight); }
   function hideSplash() {
-    splash.classList.add("hide");
+    splash.classList.add("hide"); appTheme();
     if (!primed && window.catopsPrime) { primed = true; setTimeout(window.catopsPrime, 1500); }
   }
 
@@ -102,6 +124,7 @@
 
   if (navigator.onLine === false) {
     offline.classList.add("show"); hideSplash();
+    window.catopsBar(document.documentElement.getAttribute("data-theme") === "light");
     window.addEventListener("online", function () { location.reload(); });
   } else {
     start();
@@ -123,7 +146,7 @@
   }
   // 로그인 넘겨받기: 이 예비 화면 속 앱(구글 칸)에서 로그인한 정보를 catops.kr 저장소에 옮겨 둔다
   //  → 다음부터 열리는 빠른 화면(catops.kr 저장소를 씀)이 다시 로그인하지 않는다. 이미 다른 사번이 있으면 건드리지 않는다.
-  var CARRY_KEY = /^(catops_(sabun|tk|login_ts|autologin|user|boot)|uiThemeV2_[0-9A-Za-z_-]+)$/;   // 2026-12-19: 비번(userpw) 대신 로그인 토큰(tk)을 넘긴다 — 앱이 폰에 비번을 두지 않음
+  var CARRY_KEY = /^(catops_(sabun|tk|login_ts|autologin|user|boot)|uiTheme(V2|Pend)_[0-9A-Za-z_-]+)$/;   // 2026-12-19: 비번(userpw) 대신 로그인 토큰(tk)을 넘긴다 — 앱이 폰에 비번을 두지 않음
   function carry(data) {
     try {
       if (!data || typeof data !== "object") return;
@@ -138,6 +161,7 @@
     var d = ev.data;
     if (!d || typeof d !== "object") return;
     if (d.catops === "hello") { appTalks = true; return; }
+    if (d.catops === "theme") { appLight = !!d.light; appTheme(); return; }
     if (d.catops === "ready") { hideSplash(); return; }
     if (d.catops === "carry") { carry(d.data); return; }
     if (d.catops === "install") { if (window.catopsInstall) window.catopsInstall(); return; }   // 앱 머리 「앱 설치」 단추
